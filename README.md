@@ -71,6 +71,37 @@ flowchart LR
 
 A longer write-up of each objective and the design decisions is in [docs/skills-map.md](docs/skills-map.md).
 
+## Screenshots
+
+These were taken from the live deployment.
+
+**End-to-end verification**: `verify.ps1` runs 19 checks against the running environment, one or more for each exam area.
+
+![verify.ps1 output: 19 passed, 0 failed](docs/images/verify-output.png)
+
+**Networking**: the network resource group in the portal's resource visualizer, showing the hub and spoke VNets, the NSGs and the ASGs they reference, the route table and the private DNS zone.
+
+![Resource visualizer of the network resource group](docs/images/portal-network-visualizer.png)
+
+<details>
+<summary>Network resource group resource list</summary>
+
+![rg-az104-network resources](docs/images/portal-network-rg.png)
+
+</details>
+
+**Governance**: Azure Policy compliance for the compute resource group. All 5 assignments are compliant.
+
+![Policy compliance for rg-az104-compute](docs/images/portal-policy-compliance.png)
+
+**Backup**: the app VM is protected in the Recovery Services vault by the Enhanced `policy-daily-7d` policy, and its backup pre-check passed.
+
+![Recovery Services vault backup items](docs/images/portal-backup-items.png)
+
+**Web tier**: the page served through the Standard Load Balancer by a scale-set instance.
+
+![Web tier served through the load balancer](docs/images/web-tier.png)
+
 ## Repository layout
 
 ```
