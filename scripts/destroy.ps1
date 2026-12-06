@@ -27,10 +27,15 @@ foreach ($id in az lock list -g "rg-$Prefix-network" --query "[].id" -o tsv) {
 
 # 2. Backup — stop protection and delete recovery points so the vault can be removed.
 $vault = "rsv-$Prefix-lab"
-foreach ($item in az backup item list -g "rg-$Prefix-ops" -v $vault --backup-management-type AzureIaasVM --query "[].{c:properties.containerName,n:name}" -o json 2>$null | ConvertFrom-Json) {
-    Write-Host "Stopping backup and deleting recovery points for $($item.n)"
-    az backup protection disable -g "rg-$Prefix-ops" -v $vault -c $item.c -i $item.n `
-        --backup-management-type AzureIaasVM --delete-backup-data true --yes
+foreach ($itemId in az backup item list -g "rg-$Prefix-ops" -v $vault --backup-management-type AzureIaasVM --query "[].id" -o tsv 2>$null) {
+    Write-Host "Stopping backup and deleting recovery points for $(Split-Path $itemId -Leaf)"
+    az backup protection disable --ids $itemId --delete-backup-data true --yes -o none
+}
+# Wait until the vault has no protected items, otherwise the RG delete fails.
+for ($i = 0; $i -lt 30; $i++) {
+    $left = az backup item list -g "rg-$Prefix-ops" -v $vault --backup-management-type AzureIaasVM -o json 2>$null | ConvertFrom-Json
+    if (-not $left) { break }
+    Start-Sleep 10
 }
 
 # 3. Resource groups (compute first so nothing references the network).
@@ -49,6 +54,9 @@ foreach ($id in az role definition list --custom-role-only true --query "[?roleN
     Write-Host "Deleting custom role $roleName"
     az role definition delete --name $id
 }
+# Azure creates NetworkWatcherRG automatically the first time a VNet is made in a region.
+# Uncomment if nothing else in the subscription uses it:
+# az group delete -n NetworkWatcherRG --yes --no-wait
 if ($DeleteOperatorGroup) {
     $g = az ad group list --display-name "$($Prefix.ToUpper())-Lab-VM-Operators" --query "[0].id" -o tsv
     if ($g) { az ad group delete --group $g }
