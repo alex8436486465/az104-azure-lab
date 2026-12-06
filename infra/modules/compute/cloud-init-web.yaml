@@ -1,0 +1,27 @@
+#cloud-config
+# Web tier: nginx serving a page that names the instance, so refreshing the
+# load balancer URL shows traffic being spread across the scale set.
+package_update: true
+packages:
+  - nginx
+write_files:
+  - path: /usr/local/bin/render-index.sh
+    permissions: '0755'
+    content: |
+      #!/bin/sh
+      ZONE=$(curl -s -H Metadata:true "http://169.254.169.254/metadata/instance/compute/zone?api-version=2021-02-01&format=text")
+      IP=$(hostname -I | awk '{print $1}')
+      cat > /var/www/html/index.html <<EOF
+      <!doctype html>
+      <html><head><meta charset="utf-8"><title>AZ-104 Lab</title>
+      <style>body{font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#1b1b1b}
+      code{background:#f2f2f2;padding:.1rem .3rem;border-radius:4px}</style></head>
+      <body>
+      <h1>AZ-104 hub-and-spoke lab</h1>
+      <p>Served by scale-set instance <code>$(hostname)</code> at <code>${IP}</code>${ZONE:+ in zone <code>$ZONE</code>}.</p>
+      <p>Refresh to watch the Standard Load Balancer spread requests across instances.</p>
+      </body></html>
+      EOF
+runcmd:
+  - /usr/local/bin/render-index.sh
+  - systemctl enable --now nginx

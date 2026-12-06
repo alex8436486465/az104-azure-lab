@@ -1,0 +1,36 @@
+#cloud-config
+# App tier: partition, format and mount the data disk at /data, then run a tiny
+# internal web service on :8080 (reachable only from the web tier ASG).
+disk_setup:
+  /dev/disk/azure/scsi1/lun0:
+    table_type: gpt
+    layout: true
+    overwrite: false
+fs_setup:
+  - device: /dev/disk/azure/scsi1/lun0
+    partition: 1
+    filesystem: ext4
+    label: appdata
+mounts:
+  - ["/dev/disk/azure/scsi1/lun0-part1", "/data", "auto", "defaults,nofail", "0", "2"]
+write_files:
+  - path: /usr/local/bin/labapp-init.sh
+    permissions: '0755'
+    content: |
+      #!/bin/sh
+      mkdir -p /data/www
+      echo "<h1>AZ-104 app tier</h1><p>$(hostname) - data disk mounted at /data</p>" > /data/www/index.html
+  - path: /etc/systemd/system/labapp.service
+    content: |
+      [Unit]
+      Description=AZ-104 lab internal app
+      After=network-online.target data.mount
+      [Service]
+      ExecStartPre=/usr/local/bin/labapp-init.sh
+      ExecStart=/usr/bin/python3 -m http.server 8080 --directory /data/www
+      Restart=always
+      [Install]
+      WantedBy=multi-user.target
+runcmd:
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, labapp]

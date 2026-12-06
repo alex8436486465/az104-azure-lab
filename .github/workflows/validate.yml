@@ -1,0 +1,36 @@
+name: Validate Bicep
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Bicep
+        run: az bicep install
+
+      - name: Build
+        run: az bicep build --file infra/main.bicep --outfile main.json
+
+      - name: Lint
+        run: az bicep lint --file infra/main.bicep --diagnostics-format sarif > bicep.sarif
+
+      - name: Upload lint results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bicep-lint
+          path: bicep.sarif
+
+      - name: PowerShell script analysis
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $issues = Invoke-ScriptAnalyzer -Path scripts -Severity Error
+          $issues | Format-Table -AutoSize
+          if ($issues) { exit 1 }

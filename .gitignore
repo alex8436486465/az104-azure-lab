@@ -1,0 +1,17 @@
+# Compiled ARM output
+infra/**/*.json
+!scripts/*.json
+main.json
+
+# Local parameter overrides / secrets
+*.local.bicepparam
+*.local.json
+.env
+*.pem
+*.key
+id_rsa*
+
+# Tooling
+.vscode/
+.DS_Store
+bicep.sarif
